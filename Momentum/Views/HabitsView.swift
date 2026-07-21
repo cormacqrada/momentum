@@ -137,21 +137,22 @@ struct HabitsView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         ForEach(HabitsViewMode.allCases, id: \.self) { mode in
-                            Button {
-                                withAnimation(Theme.Animation.springBouncy) {
-                                    viewMode = mode
-                                    if mode == .today {
-                                        selectedDate = Date()
-                                    }
-                                }
-                            } label: {
-                                HStack {
-                                    Text(mode.title)
-                                    if viewMode == mode {
-                                        Image(systemName: "checkmark")
-                                    }
+                        Button {
+                            withAnimation(Theme.Animation.springBouncy) {
+                                viewMode = mode
+                                // Always land on today when switching modes so a
+                                // newly created habit shows on its creation day
+                                // and completions record against today.
+                                selectedDate = Date()
+                            }
+                        } label: {
+                            HStack {
+                                Text(mode.title)
+                                if viewMode == mode {
+                                    Image(systemName: "checkmark")
                                 }
                             }
+                        }
                         }
                     } label: {
                         Image(systemName: "calendar")

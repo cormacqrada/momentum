@@ -19,6 +19,7 @@ struct HabitCardView: View {
     @State private var showEditSheet: Bool = false
     @State private var showFullScreenCelebration: Bool = false
     @State private var celebrationLevel: CelebrationService.CelebrationLevel = .everyday
+    @State private var celebrationStreak: Int = 0
     
     private var completions: [Completion] {
         habit.completions ?? []
@@ -137,7 +138,7 @@ struct HabitCardView: View {
         .fullScreenCover(isPresented: $showFullScreenCelebration) {
             CelebrationScreen(
                 habit: habit,
-                streak: streakInfo.currentStreak,
+                streak: celebrationStreak,
                 level: celebrationLevel,
                 onContinue: {}
             )
@@ -372,6 +373,10 @@ struct HabitCardView: View {
             // Remove completion for target date
             if let completion = completions.first(where: { Calendar.current.isDate($0.timestamp, inSameDayAs: effectiveDate) }) {
                 modelContext.delete(completion)
+                // Keep the in-memory relationship in sync immediately so the
+                // card, streak, and graph reflect the removal without waiting
+                // for a refetch.
+                habit.completions?.removeAll { $0.id == completion.id }
                 isCompletedOnTargetDate = false
                 Theme.Haptics.light()
             }
@@ -382,6 +387,15 @@ struct HabitCardView: View {
             let timestamp = targetDate ?? Date()
             let completion = Completion(habit: habit, timestamp: timestamp, quantity: quantity)
             modelContext.insert(completion)
+            // Setting completion.habit in the init doesn't reliably populate
+            // the inverse habit.completions array in the same event loop, so
+            // the streak/graph/completion state would read stale data. Add it
+            // idempotently here to guarantee consistency.
+            if habit.completions == nil {
+                habit.completions = [completion]
+            } else if !(habit.completions?.contains(where: { $0.id == completion.id }) ?? false) {
+                habit.completions?.append(completion)
+            }
             isCompletedOnTargetDate = true
             
             // Update program milestones (only for today)
@@ -426,9 +440,10 @@ struct HabitCardView: View {
     }
     
     private func triggerCelebration() {
-        // Determine celebration level based on new streak
-        let newStreak = streakInfo.currentStreak + 1
-        celebrationLevel = CelebrationService.shared.celebrationLevel(for: newStreak)
+        // Capture the post-completion streak once so the level and the
+        // celebration screen show the same number.
+        celebrationStreak = streakInfo.currentStreak
+        celebrationLevel = CelebrationService.shared.celebrationLevel(for: celebrationStreak)
         
         // Show full-screen celebration
         showFullScreenCelebration = true
