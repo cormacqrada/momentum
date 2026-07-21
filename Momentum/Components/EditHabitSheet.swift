@@ -20,6 +20,9 @@ struct EditHabitSheet: View {
     @State private var intervalDays: String
     @State private var intervalMonths: String
     @State private var showDeleteConfirmation = false
+    @State private var hasReminder: Bool
+    @State private var reminderTime: Date
+    @State private var notificationsAuthorized: Bool = false
     
     init(habit: Habit) {
         self.habit = habit
@@ -35,6 +38,9 @@ struct EditHabitSheet: View {
         _dayOfMonth = State(initialValue: String(habit.cadenceDayOfMonth ?? 1))
         _intervalDays = State(initialValue: String(habit.cadenceIntervalDays ?? 1))
         _intervalMonths = State(initialValue: String(habit.cadenceIntervalMonths ?? 1))
+        _hasReminder = State(initialValue: habit.reminderTime != nil)
+        _reminderTime = State(initialValue: habit.reminderTime ?? Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date())
+        _notificationsAuthorized = State(initialValue: false)
     }
     
     private let dayOptions: [(Int, String)] = [
@@ -296,6 +302,32 @@ struct EditHabitSheet: View {
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 
+                // Reminder section
+                Section {
+                    Toggle("Daily reminder", isOn: $hasReminder)
+                        .tint(Theme.Colors.primary)
+                        .onChange(of: hasReminder) { _, newValue in
+                            if newValue {
+                                requestNotificationAuthorization()
+                            }
+                        }
+                    
+                    if hasReminder {
+                        DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                            .font(Theme.Typography.body)
+                    }
+                } header: {
+                    Text("Reminder")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                } footer: {
+                    if hasReminder && !notificationsAuthorized {
+                        Text("Enable notifications in Settings to receive reminders.")
+                            .font(Theme.Typography.caption2)
+                            .foregroundStyle(Theme.Colors.textTertiary)
+                    }
+                }
+                
                 // Quantity per completion (optional)
                 Section {
                     Toggle("Track quantity", isOn: $hasQuantity)
@@ -371,6 +403,10 @@ struct EditHabitSheet: View {
                 }
             } message: {
                 Text("This will permanently delete this habit and all its history. This action cannot be undone.")
+            }
+            .task {
+                await NotificationService.shared.refreshAuthorizationStatus()
+                notificationsAuthorized = NotificationService.shared.isAuthorized
             }
         }
     }
@@ -521,16 +557,45 @@ struct EditHabitSheet: View {
         habit.cadenceDayOfMonth = Int(dayOfMonth) ?? 1
         habit.cadenceIntervalDays = Int(intervalDays) ?? 1
         habit.cadenceIntervalMonths = Int(intervalMonths) ?? 1
+        habit.reminderTime = hasReminder ? reminderTime : nil
         
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "edit habit")
+        
+        // Reschedule or cancel the daily reminder based on the new value.
+        scheduleReminderIfNeeded()
+        
         Theme.Haptics.success()
         dismiss()
     }
     
     private func deleteHabit() {
+        NotificationService.shared.cancelHabitNotification(habit: habit)
         modelContext.delete(habit)
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "delete habit")
         Theme.Haptics.success()
         dismiss()
+    }
+    
+    // MARK: - Notification Authorization & Scheduling
+    
+    private func requestNotificationAuthorization() {
+        Task {
+            notificationsAuthorized = await NotificationService.shared.requestAuthorization()
+        }
+    }
+    
+    private func scheduleReminderIfNeeded() {
+        if habit.reminderTime == nil {
+            NotificationService.shared.cancelHabitNotification(habit: habit)
+        } else if notificationsAuthorized {
+            Task { try? await NotificationService.shared.scheduleHabitNotification(habit: habit) }
+        } else {
+            Task {
+                notificationsAuthorized = await NotificationService.shared.requestAuthorization()
+                if notificationsAuthorized {
+                    try? await NotificationService.shared.scheduleHabitNotification(habit: habit)
+                }
+            }
+        }
     }
 }

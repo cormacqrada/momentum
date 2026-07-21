@@ -474,7 +474,7 @@ struct ProgramDetailsView: View {
             milestone.isCompleted = true
             milestone.completedAt = Date()
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "confirm milestone")
         Theme.Haptics.success()
     }
     
@@ -483,7 +483,7 @@ struct ProgramDetailsView: View {
             milestone.isCompleted = false
             milestone.completedAt = nil
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "unmark milestone")
     }
     
     private func skipMilestone(_ milestone: Milestone) {
@@ -491,14 +491,14 @@ struct ProgramDetailsView: View {
             milestone.isCompleted = true
             milestone.completedAt = Date()
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "skip milestone")
     }
     
     private func deleteMilestone(_ milestone: Milestone) {
         withAnimation(.spring()) {
             modelContext.delete(milestone)
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "delete milestone")
     }
 }
 

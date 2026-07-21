@@ -33,6 +33,8 @@
 		A1000024000000000000001 /* MonthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000025000000000000001 /* MonthView.swift */; };
 		A1000025000000000000001 /* CalendarHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000026000000000000001 /* CalendarHeaderView.swift */; };
 		A1000026000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A2000027000000000000001 /* PrivacyInfo.xcprivacy */; };
+		A1000027000000000000001 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000028000000000000001 /* PersistenceController.swift */; };
+		A1000028000000000000001 /* SchemaVersioning.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000029000000000000001 /* SchemaVersioning.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -63,6 +65,8 @@
 		A2000025000000000000001 /* MonthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthView.swift; sourceTree = "<group>"; };
 		A2000026000000000000001 /* CalendarHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHeaderView.swift; sourceTree = "<group>"; };
 		A2000027000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A2000028000000000000001 /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
+		A2000029000000000000001 /* SchemaVersioning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersioning.swift; sourceTree = "<group>"; };
 		A3000001000000000000001 /* Momentum.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Momentum.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -113,6 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				A2000002000000000000001 /* Models.swift */,
+				A2000029000000000000001 /* SchemaVersioning.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -155,6 +160,7 @@
 				A2000019000000000000001 /* ProgramService.swift */,
 				A2000020000000000000001 /* MarkdownProgramParser.swift */,
 				A2000021000000000000001 /* ImprovedMarkdownParser.swift */,
+				A2000028000000000000001 /* PersistenceController.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -269,6 +275,8 @@
 				A1000023000000000000001 /* WeekView.swift in Sources */,
 				A1000024000000000000001 /* MonthView.swift in Sources */,
 				A1000025000000000000001 /* CalendarHeaderView.swift in Sources */,
+				A1000027000000000000001 /* PersistenceController.swift in Sources */,
+				A1000028000000000000001 /* SchemaVersioning.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

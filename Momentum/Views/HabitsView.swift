@@ -350,7 +350,7 @@ struct HabitSectionView: View {
         for (index, habit) in localHabits.enumerated() {
             habit.sortOrder = index
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "reorder habits")
         Theme.Haptics.success()
     }
 }

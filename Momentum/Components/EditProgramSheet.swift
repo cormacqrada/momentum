@@ -197,14 +197,14 @@ struct EditProgramSheet: View {
         program.goal = goal
         program.linkedHabitIds = Array(selectedHabitIds)
         
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "save program")
         Theme.Haptics.success()
         dismiss()
     }
     
     private func deleteProgram() {
         modelContext.delete(program)
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "delete program")
         Theme.Haptics.success()
         dismiss()
     }

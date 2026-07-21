@@ -1,5 +1,6 @@
 import Foundation
 import UserNotifications
+import os
 
 class NotificationService: ObservableObject {
     static let shared = NotificationService()
@@ -7,22 +8,43 @@ class NotificationService: ObservableObject {
     @Published var isAuthorized: Bool = false
     
     private let center = UNUserNotificationCenter.current()
+    private let logger = Logger(subsystem: "com.momentum-habit.app", category: "notifications")
     
     // MARK: - Authorization
     
-    func requestAuthorization() async {
+    /// Requests notification authorization. Returns whether the user granted it.
+    /// Call this when the user enables a reminder (not on launch) so the prompt
+    /// appears at a moment of clear value.
+    @discardableResult
+    func requestAuthorization() async -> Bool {
         do {
             let options: UNAuthorizationOptions = [.alert, .sound, .badge]
             isAuthorized = try await center.requestAuthorization(options: options)
         } catch {
-            print("Notification authorization error: \(error)")
+            isAuthorized = false
+            logger.error("Notification authorization error: \(String(describing: error), privacy: .public)")
         }
+        return isAuthorized
+    }
+    
+    /// Refreshes `isAuthorized` from the system's current settings. Use this on
+    /// appear so UI reflects the real authorization state (the user may have
+    /// changed it in Settings since last launch).
+    func refreshAuthorizationStatus() async {
+        let settings = await center.notificationSettings()
+        isAuthorized = settings.authorizationStatus == .authorized
+            || settings.authorizationStatus == .provisional
+            || settings.authorizationStatus == .ephemeral
     }
     
     // MARK: - Schedule Habit Notification
     
-    func scheduleHabitNotification(habit: Habit, at time: Date = Date()) async throws {
+    /// Schedules a repeating daily reminder for a habit at its `reminderTime`.
+    /// Does nothing if the habit has no reminder time or notifications are
+    /// not authorized. Replaces any existing request for this habit.
+    func scheduleHabitNotification(habit: Habit) async throws {
         guard isAuthorized else { return }
+        guard let reminderTime = habit.reminderTime else { return }
         
         // Remove existing notifications for this habit
         center.removePendingNotificationRequests(withIdentifiers: [habit.id.uuidString])
@@ -32,12 +54,11 @@ class NotificationService: ObservableObject {
         content.title = "\(habit.emoji ?? "🎯") Time for \(habit.name)"
         content.body = notificationBody(for: habit)
         content.sound = .default
-        content.badge = 1
         
-        // Create trigger (daily at specified time)
+        // Create trigger (daily at the user-chosen time)
         let calendar = Calendar.current
-        let hour = calendar.component(.hour, from: time)
-        let minute = calendar.component(.minute, from: time)
+        let hour = calendar.component(.hour, from: reminderTime)
+        let minute = calendar.component(.minute, from: reminderTime)
         
         var dateComponents = DateComponents()
         dateComponents.hour = hour
@@ -59,6 +80,18 @@ class NotificationService: ObservableObject {
     
     func cancelHabitNotification(habit: Habit) {
         center.removePendingNotificationRequests(withIdentifiers: [habit.id.uuidString])
+    }
+    
+    // MARK: - Badge Management
+    
+    /// Clears the app's icon badge. Call on app launch/foreground so a stale
+    /// badge from a delivered notification doesn't get stuck on the icon.
+    func clearBadge() async {
+        do {
+            try await center.setBadgeCount(0)
+        } catch {
+            logger.error("Failed to clear badge: \(String(describing: error), privacy: .public)")
+        }
     }
     
     // MARK: - Schedule Streak at Risk Notification

@@ -43,6 +43,7 @@ final class Habit {
     var archivedAt: Date?
     var cadenceType: CadenceType
     var sortOrder: Int = 0  // For user-defined ordering within sections
+    var reminderTime: Date?  // Optional daily reminder time; nil = no reminder
     
     // Flattened CadenceConfig properties
     var cadenceFrequency: Int?
@@ -84,7 +85,8 @@ final class Habit {
         quantityPerCompletion: Int = 1,
         cadenceType: CadenceType = .daily,
         cadenceConfig: CadenceConfig = CadenceConfig(),
-        sortOrder: Int = 0
+        sortOrder: Int = 0,
+        reminderTime: Date? = nil
     ) {
         self.id = UUID()
         self.name = name
@@ -94,6 +96,7 @@ final class Habit {
         self.createdAt = Date()
         self.archivedAt = nil
         self.cadenceType = cadenceType
+        self.reminderTime = reminderTime
         self.cadenceFrequency = cadenceConfig.frequency
         self.cadenceDays = cadenceConfig.days
         self.cadenceDayOfMonth = cadenceConfig.dayOfMonth

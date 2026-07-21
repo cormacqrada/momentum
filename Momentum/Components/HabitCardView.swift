@@ -395,7 +395,7 @@ struct HabitCardView: View {
             }
         }
         
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "toggle completion")
     }
     
     private func getCompletionQuantity() -> Int {
@@ -437,7 +437,7 @@ struct HabitCardView: View {
     private func skipToday() {
         let protection = Protection(habit: habit, type: .skip, startDate: Date())
         modelContext.insert(protection)
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "skip habit")
     }
     
     private func unskipToday() {
@@ -446,7 +446,7 @@ struct HabitCardView: View {
         for protection in todaySkips {
             modelContext.delete(protection)
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "unskip habit")
         Theme.Haptics.success()
     }
     
@@ -456,13 +456,13 @@ struct HabitCardView: View {
         for protection in activePauses {
             protection.endDate = Date()
         }
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "unpause habit")
         Theme.Haptics.success()
     }
     
     private func archiveHabit() {
         habit.archivedAt = Date()
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "archive habit")
     }
 }
 

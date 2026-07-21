@@ -511,7 +511,7 @@ struct AddProgramSheet: View {
         print("Program linkedHabitIds: \(program.linkedHabitIds)")
         
         modelContext.insert(program)
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "create program")
         Theme.Haptics.success()
         dismiss()
     }

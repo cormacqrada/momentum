@@ -157,7 +157,7 @@ struct PauseHabitSheet: View {
         
         let protection = Protection(habit: habit, type: .pause, startDate: Date(), endDate: endDate)
         modelContext.insert(protection)
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "pause habit")
         
         Theme.Haptics.success()
         dismiss()

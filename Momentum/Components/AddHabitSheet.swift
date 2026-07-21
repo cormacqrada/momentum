@@ -22,6 +22,11 @@ struct AddHabitSheet: View {
     @State private var selectedProgramId: UUID?
     @State private var showCreateProgram: Bool = false
     
+    // Reminder
+    @State private var hasReminder: Bool = false
+    @State private var reminderTime: Date = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var notificationsAuthorized: Bool = false
+    
     private let dayOptions: [(Int, String)] = [
         (0, "Sun"), (1, "Mon"), (2, "Tue"), (3, "Wed"),
         (4, "Thu"), (5, "Fri"), (6, "Sat")
@@ -283,6 +288,32 @@ struct AddHabitSheet: View {
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 
+                // Reminder section
+                Section {
+                    Toggle("Daily reminder", isOn: $hasReminder)
+                        .tint(Theme.Colors.primary)
+                        .onChange(of: hasReminder) { _, newValue in
+                            if newValue {
+                                requestNotificationAuthorization()
+                            }
+                        }
+                    
+                    if hasReminder {
+                        DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                            .font(Theme.Typography.body)
+                    }
+                } header: {
+                    Text("Reminder")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(Theme.Colors.textSecondary)
+                } footer: {
+                    if hasReminder && !notificationsAuthorized {
+                        Text("Enable notifications in Settings to receive reminders.")
+                            .font(Theme.Typography.caption2)
+                            .foregroundStyle(Theme.Colors.textTertiary)
+                    }
+                }
+                
                 // Program linking section
                 Section {
                     if programs.isEmpty {
@@ -387,6 +418,18 @@ struct AddHabitSheet: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
+            .task {
+                await NotificationService.shared.refreshAuthorizationStatus()
+                notificationsAuthorized = NotificationService.shared.isAuthorized
+            }
+        }
+    }
+    
+    // MARK: - Notification Authorization
+    
+    private func requestNotificationAuthorization() {
+        Task {
+            notificationsAuthorized = await NotificationService.shared.requestAuthorization()
         }
     }
     
@@ -551,7 +594,8 @@ struct AddHabitSheet: View {
             color: selectedColor,
             quantityPerCompletion: quantity,
             cadenceType: cadenceType,
-            cadenceConfig: config
+            cadenceConfig: config,
+            reminderTime: hasReminder ? reminderTime : nil
         )
         
         modelContext.insert(habit)
@@ -563,7 +607,19 @@ struct AddHabitSheet: View {
             program.linkedHabitIds.append(habit.id)
         }
         
-        try? modelContext.save()
+        modelContext.saveSafely(contextDescription: "create habit")
+        
+        // Schedule the daily reminder (if enabled & authorized)
+        if hasReminder {
+            Task {
+                if !notificationsAuthorized {
+                    notificationsAuthorized = await NotificationService.shared.requestAuthorization()
+                }
+                if notificationsAuthorized {
+                    try? await NotificationService.shared.scheduleHabitNotification(habit: habit)
+                }
+            }
+        }
         
         Theme.Haptics.success()
         dismiss()
@@ -610,7 +666,7 @@ struct QuickCreateProgramSheet: View {
                     Button("Create") {
                         let program = Program(title: title, goal: goal)
                         modelContext.insert(program)
-                        try? modelContext.save()
+                        modelContext.saveSafely(contextDescription: "create program")
                         onCreate(program)
                         Theme.Haptics.success()
                         dismiss()
