@@ -140,10 +140,12 @@ struct HabitsView: View {
                         Button {
                             withAnimation(Theme.Animation.springBouncy) {
                                 viewMode = mode
-                                // Always land on today when switching modes so a
-                                // newly created habit shows on its creation day
-                                // and completions record against today.
-                                selectedDate = Date()
+                                // Only the Today list is today-locked; Week/Month
+                                // preserve the selected date so you can navigate
+                                // to a past day and back-fill completions.
+                                if mode == .today {
+                                    selectedDate = Date()
+                                }
                             }
                         } label: {
                             HStack {

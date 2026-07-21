@@ -51,7 +51,9 @@ struct HabitCardView: View {
     }
     
     private var streakInfo: StreakInfo {
-        StreakService.shared.computeStreak(habit: habit, completions: completions, protections: protections)
+        // Compute the streak as of the viewed day so historical back-tracking
+        // reflects the selected date (today in the Today list).
+        StreakService.shared.computeStreak(habit: habit, completions: completions, protections: protections, asOf: effectiveDate)
     }
     
     private var habitStatus: HabitStatus {
@@ -398,14 +400,14 @@ struct HabitCardView: View {
             }
             isCompletedOnTargetDate = true
             
-            // Update program milestones (only for today)
-            if targetDate == nil || Calendar.current.isDateInToday(effectiveDate) {
+            let isTodayCompletion = targetDate == nil || Calendar.current.isDateInToday(effectiveDate)
+            if isTodayCompletion {
+                // Today: update programs and celebrate.
                 updateProgramMilestones()
-            }
-            
-            // Trigger celebration (only for today)
-            if targetDate == nil || Calendar.current.isDateInToday(effectiveDate) {
                 triggerCelebration()
+            } else {
+                // Historical back-fill: no celebration, give tactile confirmation.
+                Theme.Haptics.light()
             }
         }
         

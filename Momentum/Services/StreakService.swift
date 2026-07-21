@@ -54,14 +54,15 @@ class StreakService {
     
     // MARK: - Streak Computation
     
-    func computeStreak(habit: Habit, completions: [Completion], protections: [Protection]) -> StreakInfo {
+    func computeStreak(habit: Habit, completions: [Completion], protections: [Protection], asOf: Date = Date()) -> StreakInfo {
         let sortedCompletions = completions.sorted { $0.timestamp < $1.timestamp }
         let activeProtections = protections.filter { $0.isActive }
         
         let currentStreak = computeCurrentStreak(
             habit: habit,
             completions: sortedCompletions,
-            protections: activeProtections
+            protections: activeProtections,
+            asOf: asOf
         )
         
         let bestStreak = computeBestStreak(
@@ -94,14 +95,14 @@ class StreakService {
         )
     }
     
-    private func computeCurrentStreak(habit: Habit, completions: [Completion], protections: [Protection]) -> Int {
+    private func computeCurrentStreak(habit: Habit, completions: [Completion], protections: [Protection], asOf: Date) -> Int {
         let cadenceService = CadenceService.shared
         var streak = 0
-        let currentDate = Date()
+        let currentDate = asOf
         
-        // Check if completed today
-        let todayCompletions = completions.filter { calendar.isDateInToday($0.timestamp) }
-        let status = cadenceService.evaluate(habit: habit, completions: completions, protections: protections)
+        // Check if completed on the as-of day
+        let asOfCompletions = completions.filter { calendar.isDate($0.timestamp, inSameDayAs: asOf) }
+        let status = cadenceService.evaluate(habit: habit, date: asOf, completions: completions, protections: protections)
         
         // For flexible cadences, check if target met
         if status.targetToday > 0 || status.targetWeek > 0 || status.targetMonth > 0 {
@@ -109,15 +110,15 @@ class StreakService {
                            status.targetWeek > 0 ? status.progressWeek >= status.targetWeek :
                            status.progressMonth >= status.targetMonth
             
-            if !progress && !calendar.isDateInToday(habit.createdAt) {
+            if !progress && !calendar.isDate(habit.createdAt, inSameDayAs: asOf) {
                 return 0
             }
-        } else if todayCompletions.isEmpty && !calendar.isDateInToday(habit.createdAt) {
-            // For daily habits, must have completed today
+        } else if asOfCompletions.isEmpty && !calendar.isDate(habit.createdAt, inSameDayAs: asOf) {
+            // For daily habits, must have completed on the as-of day
             return 0
         }
         
-        // Count backwards from today
+        // Count backwards from the as-of day
         let daysToCheck = 365 // Maximum streak length
         for dayOffset in 0..<daysToCheck {
             let checkDate = calendar.date(byAdding: .day, value: -dayOffset, to: currentDate)!
@@ -145,14 +146,14 @@ class StreakService {
             }
             
             if dayOffset == 0 {
-                // Today: must be on track
+                // As-of day: must be on track
                 if status.targetToday > 0 {
                     if status.progressToday >= status.targetToday {
                         streak += 1
                     } else {
                         break
                     }
-                } else if !todayCompletions.isEmpty || calendar.isDateInToday(habit.createdAt) {
+                } else if !asOfCompletions.isEmpty || calendar.isDate(habit.createdAt, inSameDayAs: asOf) {
                     streak += 1
                 } else {
                     break
