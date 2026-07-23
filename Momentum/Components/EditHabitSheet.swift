@@ -19,6 +19,7 @@ struct EditHabitSheet: View {
     @State private var dayOfMonth: String
     @State private var intervalDays: String
     @State private var intervalMonths: String
+    @State private var scheduledForDate: Date
     @State private var showDeleteConfirmation = false
     @State private var hasReminder: Bool
     @State private var reminderTime: Date
@@ -38,6 +39,7 @@ struct EditHabitSheet: View {
         _dayOfMonth = State(initialValue: String(habit.cadenceDayOfMonth ?? 1))
         _intervalDays = State(initialValue: String(habit.cadenceIntervalDays ?? 1))
         _intervalMonths = State(initialValue: String(habit.cadenceIntervalMonths ?? 1))
+        _scheduledForDate = State(initialValue: habit.cadenceScheduledDate ?? Date())
         _hasReminder = State(initialValue: habit.reminderTime != nil)
         _reminderTime = State(initialValue: habit.reminderTime ?? Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date())
         _notificationsAuthorized = State(initialValue: false)
@@ -518,6 +520,10 @@ struct EditHabitSheet: View {
                     .textFieldStyle(.roundedBorder)
             }
             
+        case .oneTime:
+            DatePicker("Scheduled for", selection: $scheduledForDate, displayedComponents: .date)
+                .font(Theme.Typography.body)
+            
         case .daily:
             EmptyView()
         }
@@ -543,6 +549,8 @@ struct EditHabitSheet: View {
             return "Every N days"
         case .everyNMonths:
             return "Every N months"
+        case .oneTime:
+            return "One-time task"
         }
     }
     
@@ -557,6 +565,7 @@ struct EditHabitSheet: View {
         habit.cadenceDayOfMonth = Int(dayOfMonth) ?? 1
         habit.cadenceIntervalDays = Int(intervalDays) ?? 1
         habit.cadenceIntervalMonths = Int(intervalMonths) ?? 1
+        habit.cadenceScheduledDate = cadenceType == .oneTime ? scheduledForDate : nil
         habit.reminderTime = hasReminder ? reminderTime : nil
         
         modelContext.saveSafely(contextDescription: "edit habit")

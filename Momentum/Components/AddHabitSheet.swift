@@ -17,6 +17,8 @@ struct AddHabitSheet: View {
     @State private var dayOfMonth: String = "1"
     @State private var intervalDays: String = "1"
     @State private var intervalMonths: String = "1"
+    // oneTime cadence
+    @State private var scheduledForDate: Date = Date()
     // Program linking
     @Query private var programs: [Program]
     @State private var selectedProgramId: UUID?
@@ -540,6 +542,10 @@ struct AddHabitSheet: View {
                     .textFieldStyle(.roundedBorder)
             }
             
+        case .oneTime:
+            DatePicker("Scheduled for", selection: $scheduledForDate, displayedComponents: .date)
+                .font(Theme.Typography.body)
+            
         case .daily:
             EmptyView()
         }
@@ -565,6 +571,8 @@ struct AddHabitSheet: View {
             return "Every N days"
         case .everyNMonths:
             return "Every N months"
+        case .oneTime:
+            return "One-time task"
         }
     }
     
@@ -582,6 +590,8 @@ struct AddHabitSheet: View {
             config.intervalDays = Int(intervalDays) ?? 1
         case .everyNMonths:
             config.intervalMonths = Int(intervalMonths) ?? 1
+        case .oneTime:
+            config.scheduledFor = scheduledForDate
         case .daily:
             break
         }

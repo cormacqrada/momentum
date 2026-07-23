@@ -107,6 +107,11 @@ class CadenceService {
         
         case .everyNMonths:
             return false // Calculated from last completion
+        
+        case .oneTime:
+            // Due ONLY on the scheduled date — not available on other days.
+            guard let scheduled = habit.cadenceScheduledDate else { return false }
+            return calendar.isDate(date, inSameDayAs: scheduled)
         }
     }
     
@@ -122,6 +127,11 @@ class CadenceService {
             return true
         case .everyNMonths:
             return true
+        case .oneTime:
+            // oneTime is due on a single date (not a flexible cadence). It is
+            // only ever "due" (handled in checkIsDueOn), never "available" on
+            // other days, so it does not appear in the Available section.
+            return false
         default:
             return false
         }
@@ -141,6 +151,10 @@ class CadenceService {
         case .specificDate:
             let currentDay = calendar.component(.day, from: date)
             return habit.cadenceConfig.dayOfMonth == currentDay ? 1 : 0
+        case .oneTime:
+            // Target is 1 on the scheduled date, 0 on every other day.
+            guard let scheduled = habit.cadenceScheduledDate else { return 0 }
+            return calendar.isDate(date, inSameDayAs: scheduled) ? 1 : 0
         default:
             return 0
         }
@@ -231,6 +245,16 @@ class CadenceService {
                 return calendar.date(byAdding: .month, value: interval, to: lastCompletion.timestamp)
             }
             return Date()
+            
+        case .oneTime:
+            // Next due date is the scheduled date; once that day passes (or the
+            // habit is completed), there is no further due date.
+            guard let scheduled = habit.cadenceScheduledDate else { return nil }
+            let hasCompleted = completions.contains {
+                calendar.isDate($0.timestamp, inSameDayAs: scheduled)
+            }
+            if hasCompleted { return nil }
+            return scheduled
             
         default:
             return nil

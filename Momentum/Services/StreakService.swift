@@ -329,6 +329,10 @@ class StreakService {
             guard let dayOfMonth = habit.cadenceDayOfMonth else { return false }
             let currentDay = calendar.component(.day, from: date)
             return currentDay == dayOfMonth
+        case .oneTime:
+            // Only the scheduled date is a due day; mark it missed if not done.
+            guard let scheduled = habit.cadenceScheduledDate else { return false }
+            return calendar.isDate(date, inSameDayAs: scheduled)
         default:
             return false
         }

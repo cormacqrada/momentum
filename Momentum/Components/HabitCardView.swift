@@ -363,6 +363,11 @@ struct HabitCardView: View {
             return "Every \(habit.cadenceConfig.intervalDays ?? 1) days"
         case .everyNMonths:
             return "Every \(habit.cadenceConfig.intervalMonths ?? 1) months"
+        case .oneTime:
+            if let scheduled = habit.cadenceScheduledDate {
+                return "Once · \(scheduled.formatted(date: .abbreviated, time: .omitted))"
+            }
+            return "Once"
         }
     }
     
@@ -399,6 +404,13 @@ struct HabitCardView: View {
                 habit.completions?.append(completion)
             }
             isCompletedOnTargetDate = true
+            
+            // oneTime habits don't recur: once completed, auto-archive so they
+            // don't linger in the Due Today list. They remain visible (archived)
+            // and keep their completion history/streak for the scheduled day.
+            if habit.cadenceType == .oneTime {
+                habit.archivedAt = Date()
+            }
             
             let isTodayCompletion = targetDate == nil || Calendar.current.isDateInToday(effectiveDate)
             if isTodayCompletion {

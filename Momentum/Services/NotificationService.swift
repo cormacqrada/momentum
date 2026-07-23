@@ -155,6 +155,8 @@ class NotificationService: ObservableObject {
             return "It's time for this habit again."
         case .everyNMonths:
             return "Your monthly habit is due again."
+        case .oneTime:
+            return "Your one-time task is due today."
         }
     }
     

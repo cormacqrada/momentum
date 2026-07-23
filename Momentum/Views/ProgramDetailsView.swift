@@ -289,6 +289,122 @@ struct ProgramDetailsView: View {
         )
     }
     
+    // MARK: - Zone 3b: Workout Detail Section
+    
+    /// Readable exercise lists for workout-domain programs. Returns nil for
+    /// non-workout programs or when no linked habit carries exercise detail.
+    private var workoutDetailSection: AnyView? {
+        guard program.domainEnum == .workout else { return nil }
+        let habitsWithDetail = linkedHabits.compactMap { habit -> (Habit, WorkoutDetail)? in
+            guard let detail = habit.workoutDetail, !detail.exercises.isEmpty else { return nil }
+            return (habit, detail)
+        }
+        guard !habitsWithDetail.isEmpty, let planDetail = program.workoutDetail, 
+              !planDetail.exercises.isEmpty || planDetail.weeks != nil || planDetail.split != nil else {
+            // Still render per-habit lists even without plan-level detail.
+            return AnyView(workoutDetailBody(habitsWithDetail: habitsWithDetail, planDetail: nil))
+        }
+        return AnyView(workoutDetailBody(habitsWithDetail: habitsWithDetail, planDetail: planDetail))
+    }
+    
+    @ViewBuilder
+    private func workoutDetailBody(habitsWithDetail: [(Habit, WorkoutDetail)], planDetail: WorkoutDetail?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Section label
+            HStack(spacing: 4) {
+                Text("WORKOUT")
+                    .font(.system(size: 10, weight: .semibold))
+                    .kerning(0.8)
+                Text("·")
+                Text("Exercises")
+                    .font(.system(size: 10, weight: .semibold))
+                    .kerning(0.8)
+            }
+            .foregroundStyle(accentColor)
+            .padding(.horizontal, 20)
+            
+            // Plan-level overview (weeks/split) if present
+            if let plan = planDetail, plan.weeks != nil || plan.split != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let weeks = plan.weeks {
+                        Text("\(weeks)-week plan")
+                            .font(Theme.Typography.subheadline)
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                    }
+                    if let split = plan.split {
+                        Text(split.capitalized + " split")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            
+            // Per-habit exercise lists
+            ForEach(habitsWithDetail, id: \.0.id) { habit, detail in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: habit.emoji ?? "dumbbell.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(accentColor)
+                        Text(habit.name)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.Colors.textPrimary)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 6)
+                    
+                    ForEach(detail.exercises) { exercise in
+                        exerciseRow(exercise)
+                            .padding(.horizontal, 20)
+                    }
+                }
+                .padding(.vertical, 8)
+                .background(Theme.Colors.surface)
+                .overlay(
+                    Rectangle()
+                        .fill(Theme.Colors.textTertiary.opacity(0.15))
+                        .frame(height: 0.5),
+                    alignment: .bottom
+                )
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private func exerciseRow(_ exercise: WorkoutDetail.Exercise) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(exercise.name)
+                .font(Theme.Typography.footnote)
+                .foregroundStyle(Theme.Colors.textPrimary)
+            Spacer(minLength: 4)
+            // sets × reps
+            Text(exerciseSummary(exercise))
+                .font(Theme.Typography.caption)
+                .foregroundStyle(Theme.Colors.textSecondary)
+            // weight
+            if let weight = exercise.weight, !weight.isEmpty {
+                Text("·  \(weight)")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.textTertiary)
+            }
+            // rest
+            if let rest = exercise.restSeconds, rest > 0 {
+                Text("·  \(rest)s rest")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(Theme.Colors.textTertiary)
+            }
+        }
+        .padding(.vertical, 3)
+    }
+    
+    private func exerciseSummary(_ exercise: WorkoutDetail.Exercise) -> String {
+        var parts: [String] = []
+        if let sets = exercise.sets { parts.append("\(sets)") }
+        if let reps = exercise.reps { parts.append("× \(reps)") }
+        return parts.isEmpty ? "" : parts.joined(separator: " ")
+    }
+    
     // MARK: - Zone 3: Checkpoint Prompt Banner
     
     private func checkpointPromptBanner(_ milestone: Milestone) -> some View {
@@ -332,6 +448,14 @@ struct ProgramDetailsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
+                    // Workout detail (exercise lists) for workout-domain
+                    // programs. Readable list first — per-domain cards later.
+                    if let workoutSection = workoutDetailSection {
+                        workoutSection
+                            .padding(.top, 16)
+                            .padding(.bottom, 4)
+                    }
+                    
                     // Timeline items
                     ForEach(Array(timelineItems.enumerated()), id: \.element.id) { index, item in
                         VStack(spacing: 0) {
